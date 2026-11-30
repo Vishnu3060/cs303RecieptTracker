@@ -1,4 +1,8 @@
-# pyqt6 User Interface for cs303 Reciept Tracker
+# pyqt6 User Interface with SQLlite3 database management for cs303 Recieptradar
+#
+# This program uses PyQt6 and Qt6 designer ui files containing the UI design layouts and includes 
+# tools to manage the database within the UI including adding items, editing items, and uploading 
+# a reciept image to send to the openCV C++ based image recognition to process into the database
 # requires main.ui, items.ui, and camera.ui and installing pyqt6 by running "pip install pyqt6"
 # Author Joey Staebler
 
@@ -7,20 +11,23 @@ import subprocess
 
 from PyQt6 import QtWidgets
 from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QWidget, QLineEdit, QPushButton, QTextEdit, QVBoxLayout, QMainWindow, QDialog, QMessageBox, QTableWidgetItem
-from PyQt6.QtGui import QIcon, QAction
+#from PyQt6.QtGui import QIcon, QAction
 from PyQt6 import uic
 import sqlite3
 
+# @brief MainWindow Class: An instance of the main window of the UI with main actions that connect the entire UI program
 class MainWindow(QMainWindow):
+    # main default constructor
     def __init__(self):
         super().__init__()
 
         # fetch main window UI and set its window title
         uic.loadUi('main.ui', self)
-        self.setWindowTitle("Reciept Scanner")
+        self.setWindowTitle("Reciept Radar")
 
         # button actions
         self.quitButton.clicked.connect(self.quit)
+        self.uploadButton.clicked.connect(self.openUpload)
         self.scanButton.clicked.connect(self.openScanner)
         self.listButton.clicked.connect(self.openItems)
         self.receiptsButton.clicked.connect(self.openRecieptsWindow)
@@ -35,15 +42,23 @@ class MainWindow(QMainWindow):
         self.scanWindow = CameraDialog()
         self.scanWindow.show()
 
+    # pressed upload button action
+    def openUpload(self):
+        self.uploadWindow = UploadDialog()
+        self.uploadWindow.show()
+
     # pressed item list button action
     def openItems(self):
         self.itemWindow = ItemDialog()
         self.itemWindow.show()
 
+    # pressed My Reciepts button action
     def openRecieptsWindow(self):
         self.recieptsWindow = MyReceipts()
         self.recieptsWindow.show()
 
+
+# @brief AddItem Class: instance of an add item window that allows the user to add a missing item to the database and adds that item when the user presses OK
 class AddItem(QWidget):
     def __init__(self):
         super().__init__()
@@ -55,12 +70,12 @@ class AddItem(QWidget):
         # button actions
         ok_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Ok)
         cancel_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Cancel)
-
         ok_button.clicked.connect(self.on_ok)
         cancel_button.clicked.connect(self.on_cancel)
 
+    # OK button action
     def on_ok(self):
-        # add the item to the database
+        # custom varibles for each field in the UI for the item information
         name = self.text_item_name.toPlainText().strip().lower()
         price = int(self.text_price.toPlainText().strip())
         qty = int(self.text_qty.toPlainText().strip())
@@ -68,9 +83,9 @@ class AddItem(QWidget):
         notes = self.text_notes.toPlainText()
         receipt_id = int(self.receipt_id.toPlainText().strip())
 
+        # link to database and make a cursor
         database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
         cur = database_connection.cursor()
-
 
         # insert the new item into the list of products
         product_query = """
@@ -81,17 +96,16 @@ class AddItem(QWidget):
         cur.execute(product_query, (name, price, qty, category, notes))
 
 
-        # search for item id from item name
+        # search for item ID from item name in the Products table
         cur.execute("SELECT item_id FROM Products WHERE Item_name = ?", (name,))
         row = cur.fetchone()
         item_id = row[0] if row else None
-
-
 
         # Check if this item is already on this receipt
         cur.execute("SELECT quanity FROM Receipt_item WHERE receipt_id = ? AND item_id = ?", (receipt_id, item_id))
         existing_item = cur.fetchone()
 
+        # if that item exists then just update quanity otherwise insert it in a new row of the Receipt_item table
         if existing_item:
             cur.execute("UPDATE Receipt_item SET quanity = quanity + ? WHERE receipt_id = ? AND item_id = ?",(qty, receipt_id, item_id))
         else:
@@ -107,7 +121,7 @@ class AddItem(QWidget):
 
     
 
-
+# @brief ItemDialog Class: instance of an item window that displays all the items in the database and also has actions to edit or add items
 class ItemDialog(QWidget):
     def __init__(self):
         super().__init__()
@@ -116,7 +130,7 @@ class ItemDialog(QWidget):
         uic.loadUi('items.ui', self)
         self.setWindowTitle("My Items")
 
-        # load database
+        # load database and make cursor
         database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
         cur = database_connection.cursor()
 
@@ -154,25 +168,144 @@ class ItemDialog(QWidget):
         self.backButton.clicked.connect(self.goBack)
         self.scanButton.clicked.connect(self.openScanner)
         self.addItemButton.clicked.connect(self.addItemAction)
-        self.editButton.clicked.connect(self.editItems)
+        self.editButton.clicked.connect(self.editItemsAction)
 
     # pressed back button (for now close the window will imporve later)
     def goBack(self):
         self.close()
 
-    # pressed scan button action
+    # pressed scan button action: open a CameraDialog window (scanning)
     def openScanner(self):
         self.scanWindow = CameraDialog()
         self.scanWindow.show()
 
+    # pressed add missing item: open an addItem window
     def addItemAction(self):
         self.addItemWindow = AddItem()
         self.addItemWindow.show()
 
-    def editItems(self):
-        pass
+    # pressed edit items: open an EditItem window
+    def editItemsAction(self):
+        self.editItemWindow = EditItem()
+        self.editItemWindow.show()
 
 
+# @brief EditItem Class: Instance of an edit item window that displays all items in an editable table and submits changes to the database upon OK
+class EditItem(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        # fetch item UI and set window title
+        uic.loadUi('edititems.ui', self)
+        self.setWindowTitle("Edit items")
+
+        # modified rows tracker set variable
+        self.modified_rows = set()
+
+        self.loadTable()
+
+        # Connect the table's itemChanged signal AFTER loading data
+        self.tableWidget.itemChanged.connect(self.trackChanges)
+
+        # button actions
+        ok_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Ok)
+        cancel_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Cancel)
+        ok_button.clicked.connect(self.onOK)
+        cancel_button.clicked.connect(self.onCancel)
+
+
+    # loadTable: loads table from SQLlite3 database of the items into the editable table
+    def loadTable(self):
+        # Block signals while populating so we don't log initial data as "edits"
+        self.tableWidget.blockSignals(True)
+
+        # load database
+        database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
+        cur = database_connection.cursor()
+
+        # get number of rows and ensure there are enough columns (if not force add missing columns)
+        cur.execute("SELECT COUNT(*) FROM Products")
+        row_count = cur.fetchone()[0] # get row count using fetchone() tuple (row,)
+
+        # set rows and columns of the table
+        self.tableWidget.setRowCount(row_count)
+        self.tableWidget.setColumnCount(5)
+
+        query = """
+        SELECT
+            Products.item_id,
+            Products.Item_name,
+            Products.Price,
+            Products.Qty,
+            Products.Category
+        FROM Products
+        """
+
+        # load table widget from SQLlite database
+        table_row = 0
+        for row in cur.execute(query):
+            self.tableWidget.setItem(table_row, 0, QtWidgets.QTableWidgetItem(str(row[0])))
+            self.tableWidget.setItem(table_row, 1, QtWidgets.QTableWidgetItem(str(row[1])))
+            self.tableWidget.setItem(table_row, 2, QtWidgets.QTableWidgetItem(str(row[2])))
+            self.tableWidget.setItem(table_row, 3, QtWidgets.QTableWidgetItem(str(row[3])))
+            self.tableWidget.setItem(table_row, 4, QtWidgets.QTableWidgetItem(str(row[4])))
+            table_row += 1
+
+        # close database
+        database_connection.close()
+
+        # Re-enable signals now that loading is finished
+        self.tableWidget.blockSignals(False)
+
+    # trackChanges: Whenever any cell changes, add its row number to the modified rows set (unique rows only)
+    def trackChanges(self, item):
+        self.modified_rows.add(item.row())
+
+    # makeChanges: commits all changes in the UI table to the SQLlite3 database
+    def makeChanges(self):
+        # Only connect to the database if the user actually changed something
+        if not self.modified_rows:
+            return
+
+        # link database and make cursor
+        database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
+        cur = database_connection.cursor()
+
+        update_query = """
+        UPDATE Products
+        SET Item_name = ?, Price = ?, Qty = ?, Category = ?
+        WHERE item_id = ?
+        """
+
+        # commit all changes in every row that has been modified in the table
+        for row in self.modified_rows:
+            item_id = self.tableWidget.item(row, 0).text()
+            item_name = self.tableWidget.item(row, 1).text()
+            price = self.tableWidget.item(row, 2).text()
+            qty = self.tableWidget.item(row, 3).text()
+            category = self.tableWidget.item(row, 4).text()
+
+
+            # submit a change to the database
+            cur.execute(
+                update_query, (item_name, price, qty, category, item_id)
+            )
+
+
+        # commit database changes and close it
+        database_connection.commit()
+        database_connection.close()
+
+
+    def onOK(self):
+        self.makeChanges()
+        self.close()
+
+    def onCancel(self):
+        self.close()
+
+
+# @brief MyReceipts: Window instance that lists all the tracked Reciepts in the database
 class MyReceipts(QDialog):
     def __init__(self):
         super().__init__()
@@ -187,7 +320,7 @@ class MyReceipts(QDialog):
 
 
     def loadTable(self):
-        # load database
+        # load database and make cursor
         database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
         cur = database_connection.cursor()
 
@@ -208,7 +341,7 @@ class MyReceipts(QDialog):
         LEFT JOIN Stores ON Receipts.store_id = Stores.store_id
         """
 
-        # load table widget from SQLlite database
+        # load table widget from SQLlite database (ID, name, date, address)
         table_row = 0
         for row in cur.execute(query):
             self.receipt_table.setItem(table_row, 0, QtWidgets.QTableWidgetItem(str(row[0])))
@@ -230,6 +363,53 @@ class MyReceipts(QDialog):
         self.close()
 
 
+# @brief UploadDialog: instance of an Upload window to upload a reciept image to send to the reciept program
+class UploadDialog(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        uic.loadUi('uploadimage.ui', self)
+
+        # button actions
+        self.uploadButton.clicked.connect(self.uploadImage)
+        ok_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Ok)
+        cancel_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Cancel)
+        ok_button.clicked.connect(self.onOK)
+        cancel_button.clicked.connect(self.onCancel)
+
+
+    # uploadImage: opens file dialog then sets it as the file to use
+    def uploadImage(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            "Select an Image",
+            "",
+            "Image Files (*.png *.jpg *.jpeg *.bmp *.gif)",
+        )
+
+        # exit if the user cancels the file dialog
+        if not file_path:
+            return
+
+        # Optional: Display the selected image in the QLabel (AI suggestion for eduicational purposes)
+        # if hasattr(self, "imageLabel"):
+        #     pixmap = QtGui.QPixmap(file_path)
+        #     self.imageLabel.setPixmap(
+        #         pixmap.scaled(
+        #             self.imageLabel.size(),
+        #             QtCore.Qt.AspectRatioMode.KeepAspectRatio,
+        #             QtCore.Qt.TransformationMode.SmoothTransformation,
+        #         )
+        # )
+
+
+    def onOK(self):
+        self.close()
+
+    def onCancel(self):
+        self.close()
+
+
 
 class CameraDialog(QDialog):
     def __init__(self):
@@ -246,6 +426,8 @@ class CameraDialog(QDialog):
     def goBack(self):
         self.close()
 
+
+
 if __name__ == '__main__':
     app = QApplication(sys.argv)
 
@@ -259,7 +441,7 @@ if __name__ == '__main__':
 
 
 
-# IGNORE FOR NOW (error handling and subprocess testing)
+# IGNORE FOR NOW (error handling and subprocess testing notes)
         # exe_path = "./a.out"
 
         # try:

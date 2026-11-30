@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>395</width>
-    <height>307</height>
+    <width>399</width>
+    <height>310</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -32,6 +32,13 @@
      <widget class="QPushButton" name="scanButton">
       <property name="text">
        <string>Scan Reciept</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QPushButton" name="uploadButton">
+      <property name="text">
+       <string>Upload Reciept</string>
       </property>
      </widget>
     </item>
@@ -76,7 +83,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>395</width>
+     <width>399</width>
      <height>25</height>
     </rect>
    </property>

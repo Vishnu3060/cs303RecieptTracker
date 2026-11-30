@@ -91,19 +91,22 @@
     <property name="title">
      <string>File</string>
     </property>
-    <addaction name="actionOpen"/>
-    <addaction name="actionNew"/>
+    <addaction name="actionAdd"/>
+    <addaction name="separator"/>
+    <addaction name="actionUpload"/>
+    <addaction name="actionItems"/>
+    <addaction name="actionReciepts"/>
     <addaction name="separator"/>
     <addaction name="actionQuit"/>
-   </widget>
-   <widget class="QMenu" name="menuEdit">
-    <property name="title">
-     <string>Edit</string>
-    </property>
    </widget>
    <widget class="QMenu" name="menuView">
     <property name="title">
      <string>View</string>
+    </property>
+   </widget>
+   <widget class="QMenu" name="menuEdit">
+    <property name="title">
+     <string>Edit</string>
     </property>
    </widget>
    <addaction name="menuFile"/>
@@ -111,19 +114,38 @@
    <addaction name="menuView"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
-  <action name="actionOpen">
+  <action name="actionAdd">
    <property name="text">
-    <string>New</string>
+    <string>Add Item</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+N</string>
    </property>
   </action>
-  <action name="actionNew">
+  <action name="actionUpload">
    <property name="text">
-    <string>Open</string>
+    <string>Upload Reciept</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+U</string>
+   </property>
+  </action>
+  <action name="actionItems">
+   <property name="text">
+    <string>My Items</string>
+   </property>
+  </action>
+  <action name="actionReciepts">
+   <property name="text">
+    <string>My Reciepts</string>
    </property>
   </action>
   <action name="actionQuit">
    <property name="text">
     <string>Quit</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Q</string>
    </property>
   </action>
  </widget>

@@ -31,6 +31,10 @@ class MainWindow(QMainWindow):
         self.scanButton.clicked.connect(self.openScanner)
         self.listButton.clicked.connect(self.openItems)
         self.receiptsButton.clicked.connect(self.openRecieptsWindow)
+        self.actionAdd.triggered.connect(self.openAdd)
+        self.actionUpload.triggered.connect(self.openUpload)
+        self.actionItems.triggered.connect(self.openItems)
+        self.actionReciepts.triggered.connect(self.openRecieptsWindow)
         self.actionQuit.triggered.connect(self.quit)
 
     # pressed quit button action
@@ -56,6 +60,11 @@ class MainWindow(QMainWindow):
     def openRecieptsWindow(self):
         self.recieptsWindow = MyReceipts()
         self.recieptsWindow.show()
+
+
+    def openAdd(self):
+        self.addWindow = AddItem()
+        self.addWindow.show()
 
 
 # @brief AddItem Class: instance of an add item window that allows the user to add a missing item to the database and adds that item when the user presses OK
@@ -370,15 +379,31 @@ class UploadDialog(QWidget):
 
         uic.loadUi('uploadimage.ui', self)
 
+        self.ok_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Ok)
+        self.cancel_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Cancel)
+
+        # initalize selected file path to none and disable ok button
+        self.selected_file = None
+        self.ok_button.setEnabled(False)
+
+        
         # button actions
         self.uploadButton.clicked.connect(self.uploadImage)
-        ok_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Ok)
-        cancel_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Cancel)
-        ok_button.clicked.connect(self.onOK)
-        cancel_button.clicked.connect(self.onCancel)
+        self.ok_button.clicked.connect(self.onOK)
+        self.cancel_button.clicked.connect(self.onCancel)
+
+    @property
+    def selected_file(self):
+        return self._selected_file
+
+    @selected_file.setter
+    def selected_file(self, path):
+        self._selected_file = path
+        # Automatically enable OK if path is valid, disable if None/empty
+        self.ok_button.setEnabled(bool(path))
 
 
-    # uploadImage: opens file dialog then sets it as the file to use
+    # uploadImage: opens file dialog then sets it as the file to use enables OK button after file path is set
     def uploadImage(self):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self,
@@ -387,24 +412,15 @@ class UploadDialog(QWidget):
             "Image Files (*.png *.jpg *.jpeg *.bmp *.gif)",
         )
 
-        # exit if the user cancels the file dialog
-        if not file_path:
-            return
-
-        # Optional: Display the selected image in the QLabel (AI suggestion for eduicational purposes)
-        # if hasattr(self, "imageLabel"):
-        #     pixmap = QtGui.QPixmap(file_path)
-        #     self.imageLabel.setPixmap(
-        #         pixmap.scaled(
-        #             self.imageLabel.size(),
-        #             QtCore.Qt.AspectRatioMode.KeepAspectRatio,
-        #             QtCore.Qt.TransformationMode.SmoothTransformation,
-        #         )
-        # )
-
+        # if file path is set, set it as selected file property and display selected file path in the UI
+        if file_path:
+            self.selected_file = file_path
+            self.imageLabel.setText(f"Selected: {file_path}")
 
     def onOK(self):
-        self.close()
+        if self.selected_file:
+            subprocess.Popen(["your_program", self.selected_file])
+            self.close()
 
     def onCancel(self):
         self.close()

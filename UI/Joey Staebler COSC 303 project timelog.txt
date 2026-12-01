@@ -43,3 +43,18 @@ total time on 8/18 spent 101 min
 Summary from this point between 8/28-11/18: Learned fundamentals of SQLlite, setup and learn how to use the DB browser, designed the database layout and drew relation, used the database template to make tables work and connect the new SQLlite database to the pyqt6 UI.
 
 -------------------------------------------------------------------------------------------------
+
+11/21 1:40-3:07 worked on add missing item and SQL inserting logic in Python
+
+11/22 4:30-5:00 + 7:00-8:00 working on add item menu with functional database basic foundation (without error handling) is functional
+9:00-10:30 My Receipts window and add item window small tweaks and basic debugging (no error handling yet)
+
+11/23 9:45-10:10 Quick addition of Edit items window with editable table (not functional yet)
+10:20-11:50 TA Check on project and touch ups during lab
+
+11/28 10:40-11:40 completed edit items window (no error handling yet)
+
+11/29 8:45-10:30 Upload window and comments in code and UI README update before considering error handling or debugging or UI polishes
+
+11/30 2:30-3:30 Upload window completion with fully functional file path handling (subprocess to backend last)
+7:30-8:45 final prep Discord meeting before showcase

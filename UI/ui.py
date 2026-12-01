@@ -116,14 +116,14 @@ class AddItem(QWidget):
         item_id = row[0] if row else None
 
         # Check if this item is already on this receipt
-        cur.execute("SELECT quanity FROM Receipt_item WHERE receipt_id = ? AND item_id = ?", (receipt_id, item_id))
+        cur.execute("SELECT qty FROM Receipt_item WHERE receipt_id = ? AND item_id = ?", (receipt_id, item_id))
         existing_item = cur.fetchone()
 
-        # if that item exists then just update quanity otherwise insert it in a new row of the Receipt_item table
+        # if that item exists then just update qty otherwise insert it in a new row of the Receipt_item table
         if existing_item:
-            cur.execute("UPDATE Receipt_item SET quanity = quanity + ? WHERE receipt_id = ? AND item_id = ?",(qty, receipt_id, item_id))
+            cur.execute("UPDATE Receipt_item SET qty = qty + ? WHERE receipt_id = ? AND item_id = ?",(qty, receipt_id, item_id))
         else:
-            cur.execute("INSERT INTO Receipt_item (receipt_id, item_id, name, price, quanity) VALUES (?, ?, ?, ?, ?)", (receipt_id, item_id, name, price, qty))
+            cur.execute("INSERT INTO Receipt_item (receipt_id, item_id, name, price, qty) VALUES (?, ?, ?, ?, ?)", (receipt_id, item_id, name, price, qty))
 
         # commit changes, close database, and close window
         database_connection.commit()

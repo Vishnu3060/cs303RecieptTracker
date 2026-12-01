@@ -2,6 +2,7 @@
     Desc: This is a test file in a test folder to play 
         with the functionalities of openCV
 
+    Requires cpp11
     Author: Vishnu Channagiri, with help from ChatGPT. No code generated fully by AI. AI used for getting syntax and troubleshooting
 
 */
@@ -12,9 +13,238 @@
 #include <iostream>
 #include <vector>
 #include <algorithm>
+#include <string>
+#include <regex>
+#include <cctype>
+#include <sstream>
+#include <cmath> //for round
+
 
 //using namespace std;
 //using namespace cv;
+
+struct ReceiptItem{
+    std::string name;
+    int priceCents = 0;
+    int qty = 1;
+};
+
+struct ReceiptData{
+    std::string storeName;
+    std::string storeAddress;
+    std::string date;
+    
+    int subtotalCents = 0;
+    int taxCents = 0;
+    int totalCents = 0;
+
+    std::vector<ReceiptItem> items;
+};
+
+std::string toLower(std::string text){
+    std::transform(text.begin(), text.end(), text.begin(),
+        [](unsigned char c) { return std::tolower(c); });
+
+    return text;
+}
+
+
+int moneyToCents(const std::string& text){
+    std::string cleaned = text;
+
+    //remove dollar signs and commas.
+    cleaned.erase(
+        std::remove(cleaned.begin(), cleaned.end(), '$'),
+        cleaned.end());
+
+    cleaned.erase(
+        std::remove(cleaned.begin(), cleaned.end(), ','),
+        cleaned.end());
+
+    try
+    {
+        double dollars = std::stod(cleaned);
+        return static_cast<int>(std::round(dollars * 100));
+    }
+    catch (const std::exception&)
+    {
+        std::cerr << "Invalid money string: [" << text << "]\n";
+        return 0;
+    }
+}
+
+
+//extract monetary values from string
+std::vector<int> extractMoney(const std::string& text){
+    std::vector<int> values;
+
+    std::regex moneyPattern(R"(\$?\d+\.\d{2})");
+    auto begin = std::sregex_iterator(text.begin(), text.end(), moneyPattern);
+    auto end = std::sregex_iterator();
+
+    for (auto it = begin; it != end; ++it)
+    {
+        values.push_back(moneyToCents(it->str()));
+    }
+
+    return values;
+}
+
+//----------------RECIEPT PARSER FUNCTION---------------- This function was AI generated. Requires a lot more fine tuning--no where close to final performance or expected reliability
+ReceiptData parseReceipt(const std::vector<rpocr::Result>& results)
+{
+    ReceiptData receipt;
+
+    std::vector<std::string> lines;
+
+    for (const auto& result : results)
+    {
+        lines.push_back(result.text);
+    }
+
+    // ----------------------- Store Name -----------------------
+
+    for (const auto& line : lines)
+    {
+        std::string lower = toLower(line);
+
+        if (lower.find("publix") != std::string::npos)
+        {
+            receipt.storeName = "Publix";
+            break;
+        }
+    }
+
+    // ----------------------- Address -----------------------
+
+    std::regex addressPattern(
+        R"(\d+\s+.+\s+(street|st|road|rd|avenue|ave|boulevard|blvd|drive|dr|lane|ln|way|parkway|pkwy))",
+        std::regex_constants::icase);
+
+    for (const auto& line : lines)
+    {
+        if (std::regex_search(line, addressPattern))
+        {
+            receipt.storeAddress = line;
+            break;
+        }
+    }
+
+    // ----------------------- Date -----------------------
+
+    std::regex datePattern(R"(\d{1,2}/\d{1,2}/\d{4})");
+
+    for (const auto& line : lines)
+    {
+        std::smatch match;
+
+        if (std::regex_search(line, match, datePattern))
+        {
+            receipt.date = match.str();
+            break;
+        }
+    }
+
+    // ----------------------- Subtotal, Tax, Total -----------------------
+
+    for (const auto& line : lines)
+    {
+        std::string lower = toLower(line);
+        std::vector<int> money = extractMoney(line);
+
+        if (money.empty())
+            continue;
+
+        if (lower.find("subtotal") != std::string::npos)
+        {
+            receipt.subtotalCents = money.back();
+        }
+        else if (lower.find("tax") != std::string::npos)
+        {
+            receipt.taxCents += money.back();
+        }
+        else if (lower.find("total") != std::string::npos)
+        {
+            receipt.totalCents = money.back();
+        }
+    }
+
+    // ----------------------- Item Parsing -----------------------
+
+    std::string pendingItemName;
+
+    for (const auto& line : lines)
+    {
+        std::string lower = toLower(line);
+
+        // Ignore receipt summary and payment information.
+        if (lower.find("subtotal") != std::string::npos ||
+            lower.find("tax") != std::string::npos ||
+            lower.find("total") != std::string::npos ||
+            lower.find("credit") != std::string::npos ||
+            lower.find("visa") != std::string::npos ||
+            lower.find("change") != std::string::npos ||
+            lower.find("saved") != std::string::npos ||
+            lower.find("purchase") != std::string::npos ||
+            lower.find("auth/trace") != std::string::npos ||
+            lower.find("chip read") != std::string::npos ||
+            lower.find("reference") != std::string::npos ||
+            lower.find("thank you") != std::string::npos ||
+            lower.find("cashier") != std::string::npos ||
+            lower.find("manager") != std::string::npos ||
+            lower.find("store") != std::string::npos ||
+            lower.find("club publix") != std::string::npos ||
+            lower.find("terms") != std::string::npos)
+        {
+            pendingItemName.clear();
+            continue;
+        }
+
+        // Ignore promotional or department-only lines.
+        if (lower == "ft" ||
+            lower.find("you saved") != std::string::npos ||
+            lower.find("@ 2 for") != std::string::npos)
+        {
+            continue;
+        }
+
+        // Check for monetary values on this line.
+        std::vector<int> money = extractMoney(line);
+
+        // A standalone monetary value may represent an item price.
+        if (!money.empty())
+        {
+            // Avoid treating multi-price promotional lines as item prices.
+            if (money.size() == 1 && !pendingItemName.empty())
+            {
+                ReceiptItem item;
+                item.name = pendingItemName;
+                item.priceCents = money.front();
+                item.qty = 1;
+
+                receipt.items.push_back(item);
+            }
+
+            pendingItemName.clear();
+            continue;
+        }
+
+        // Ignore lines that are unlikely to be product descriptions.
+        if (line.empty())
+            continue;
+
+        // Build a description from adjacent OCR text lines.
+        if (!pendingItemName.empty())
+            pendingItemName += " ";
+
+        pendingItemName += line;
+    }
+
+    return receipt;
+}
+
+
+
 
 void displayImages(std::vector<cv::Mat>& imagesVec){
     if (imagesVec.empty()){
@@ -58,14 +288,15 @@ void displayImages(std::vector<cv::Mat>& imagesVec){
 }
 
 
-int main(){
+int main(int argc, char* argv[]){
     // ----------------------- OCR model paths -----------------------
 
 
     std::cout << "OpenCV version: " << CV_VERSION << std::endl;
+    std::cout << "Args: " << argv[1] << std::endl;
 
     // ----------------------- Load original image -----------------------
-    cv::Mat img = cv::imread("../sampleReciept.jpg");
+    cv::Mat img = cv::imread(argv[1]);
 
     if (img.empty()) {
         std::cerr << "Error: Could not find or open image" << std::endl;
@@ -361,7 +592,7 @@ int main(){
 
 
 
-    // ----------------------- Run OCR -----------------------
+    // ----------------------- run OCR -----------------------
     std::vector<rpocr::Result> results = ocr.Recognize(ocrImage);
 
     // ----------------------- Print OCR results -----------------------
@@ -376,6 +607,32 @@ int main(){
 
     std::cout << "================================\n";
 
+
+
+    //----------------------- Parse reciept -----------------------
+
+    ReceiptData receipt = parseReceipt(results);
+
+    std::cout << std::endl << "========== PARSED RECEIPT ==========" << std::endl;
+
+    std::cout << "Store: " << receipt.storeName << std::endl;
+    std::cout << "Address: " << receipt.storeAddress << std::endl;
+    std::cout << "Date: " << receipt.date << std::endl;
+
+    std::cout << std::endl << std::endl << "Items:" << std::endl;
+
+    for (const auto& item : receipt.items)
+    {
+        std::cout << item.name << " - $"
+                << item.priceCents / 100.0
+                << " (Qty: " << item.qty << ")\n";
+    }
+
+    std::cout << "\nSubtotal: $" << receipt.subtotalCents / 100.0 << "\n";
+    std::cout << "Tax: $" << receipt.taxCents / 100.0 << "\n";
+    std::cout << "Total: $" << receipt.totalCents / 100.0 << "\n";
+
+    std::cout << "====================================\n";
 
 
     return 0;

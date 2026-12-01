@@ -15,6 +15,10 @@ from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QWidget, QLineEdit, 
 from PyQt6 import uic
 import sqlite3
 
+# global variables
+DATABASE_PATH = "../ReceiptRadarDatabasetemp.db"
+OPENCV_PATH = "../openCVTesting/build/openCVExec"
+
 # @brief MainWindow Class: An instance of the main window of the UI with main actions that connect the entire UI program
 class MainWindow(QMainWindow):
     # main default constructor
@@ -93,7 +97,7 @@ class AddItem(QWidget):
         receipt_id = int(self.receipt_id.toPlainText().strip())
 
         # link to database and make a cursor
-        database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
+        database_connection = sqlite3.connect(DATABASE_PATH)
         cur = database_connection.cursor()
 
         # insert the new item into the list of products
@@ -140,7 +144,7 @@ class ItemDialog(QWidget):
         self.setWindowTitle("My Items")
 
         # load database and make cursor
-        database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
+        database_connection = sqlite3.connect(DATABASE_PATH)
         cur = database_connection.cursor()
 
         # get number of rows and ensure there are enough columns (if not force add missing columns)
@@ -229,7 +233,7 @@ class EditItem(QWidget):
         self.tableWidget.blockSignals(True)
 
         # load database
-        database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
+        database_connection = sqlite3.connect(DATABASE_PATH)
         cur = database_connection.cursor()
 
         # get number of rows and ensure there are enough columns (if not force add missing columns)
@@ -277,7 +281,7 @@ class EditItem(QWidget):
             return
 
         # link database and make cursor
-        database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
+        database_connection = sqlite3.connect(DATABASE_PATH)
         cur = database_connection.cursor()
 
         update_query = """
@@ -330,7 +334,7 @@ class MyReceipts(QDialog):
 
     def loadTable(self):
         # load database and make cursor
-        database_connection = sqlite3.connect("ReceiptRadarDatabasetemp.db")
+        database_connection = sqlite3.connect(DATABASE_PATH)
         cur = database_connection.cursor()
 
         # get number of rows and ensure there are enough columns (if not force add missing columns)
@@ -419,7 +423,7 @@ class UploadDialog(QWidget):
 
     def onOK(self):
         if self.selected_file:
-            subprocess.Popen(["your_program", self.selected_file])
+            subprocess.Popen([OPENCV_PATH, self.selected_file])
             self.close()
 
     def onCancel(self):

@@ -8,6 +8,7 @@
 
 import sys
 import subprocess
+import os
 
 from PyQt6 import QtWidgets
 from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QWidget, QLineEdit, QPushButton, QTextEdit, QVBoxLayout, QMainWindow, QDialog, QMessageBox, QTableWidgetItem
@@ -422,8 +423,9 @@ class UploadDialog(QWidget):
             self.imageLabel.setText(f"Selected: {file_path}")
 
     def onOK(self):
+        full_file_path = os.path.abspath(self.selected_file)
         if self.selected_file:
-            subprocess.Popen([OPENCV_PATH, self.selected_file])
+            subprocess.Popen([OPENCV_PATH, full_file_path])
             self.close()
 
     def onCancel(self):

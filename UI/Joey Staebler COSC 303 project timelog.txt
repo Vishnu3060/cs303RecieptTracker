@@ -1,4 +1,4 @@
-Joey Staebler's Time log for COSC 303 Reciept Tracker (disclaimer: AI was used for fundamental learning purposes and some debugging cases)
+Joey Staebler's Time log for COSC 303 Receipt Tracker (disclaimer: AI was used for fundamental learning purposes and some debugging cases)
  
  
 8/18 
@@ -56,5 +56,15 @@ Summary from this point between 8/28-11/18: Learned fundamentals of SQLlite, set
 
 11/29 8:45-10:30 Upload window and comments in code and UI README update before considering error handling or debugging or UI polishes
 
-11/30 2:30-3:30 Upload window completion with fully functional file path handling (subprocess to backend last)
+11/30 
+2:30-3:30 Upload window completion with fully functional file path handling (subprocess to the backend openCV program)
 7:30-8:45 final prep Discord meeting before showcase
+10:10-11:10 final documentation and README setup before submission
+
+--------------- 11/21-11/30 time logged 12 hr 22 min --------------------------------------------
+Summary from this point between 11/21-11/30: Finalized core UI windows (Add, Edit, and Receipts) with functional SQLite backend logic, completed file path handling via subprocesses, and prepared the documentation, README, and showcase materials.
+
+=================================================================================================
+TOTAL PROJECT TIME LOGGED: 25 hours 56 minutes (1,556 minutes)
+=================================================================================================
+
